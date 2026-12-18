@@ -4,13 +4,59 @@
 
 ### Wavefunction analysis, made reproducible.
 
-**One scientific engine. From quantum-chemistry files to meaningful results.**
+**Inspect a calculation, compare orbitals and export reproducible results.**
 
 [![PyPI](https://img.shields.io/pypi/v/openwfn?label=PyPI)](https://pypi.org/project/openwfn/) [![Tests](https://github.com/sha786muhammed/openWFN/actions/workflows/tests.yml/badge.svg)](https://github.com/sha786muhammed/openWFN/actions/workflows/tests.yml) [![MIT](https://img.shields.io/badge/license-MIT-40c9d6)](LICENSE)
 
 [Get started](#get-started) · [What it does](#what-can-openwfn-do) · [Ways to use it](#choose-your-workflow) · [Validation](docs/science/validation-status.md) · [Docs](https://sha786muhammed.github.io/openWFN/)
 
 </div>
+
+## Get started
+
+Requires Python 3.10 or newer.
+
+```bash
+python -m pip install --upgrade openwfn
+openwfn examples install ./openwfn-examples
+openwfn ./openwfn-examples/water.fchk summary
+openwfn ./openwfn-examples/water.fchk orbitals frontier --spin all
+```
+
+**Try the guided interface:** `openwfn ./openwfn-examples/water.fchk`
+
+**Use your own file:**
+
+```bash
+openwfn molecule.molden capabilities
+openwfn molecule.molden summary
+```
+
+The normal installation includes file readers, the Python API, local MCP and terminal chat. Model weights, Gaussian utilities and public servers are not installed automatically. See the [installation guide](docs/installation.md).
+
+<details>
+<summary><strong>Compare water and triplet oxygen in a spreadsheet</strong></summary>
+
+For this new command, install from this checkout with `python -m pip install .`. Use the example files installed above.
+
+```bash
+python -m openwfn.compare openwfn-examples/water.fchk openwfn-examples/everyday-qc/oxygen_triplet.molden -o gaps.csv
+```
+
+| Example | Spin | Gap (eV) |
+|---|---|---:|
+| Water | Restricted | 20.091 |
+| Oxygen | Alpha | 26.651 |
+| Oxygen | Beta | 18.738 |
+
+Each row includes the input checksum, HOMO and LUMO in hartree, gap in eV and warning count. Use a new output filename each time. Unavailable files get a diagnostic row and exit code 1. Inspect the original calculation for any warnings.
+
+These are same-spin orbital differences. They are not optical excitation energies. Compare calculations made with consistent methods and basis sets.
+
+</details>
+
+<details>
+<summary><strong>Which input files and analyses are supported?</strong></summary>
 
 ## What is openWFN?
 
@@ -49,29 +95,13 @@ Availability depends on the data in your file. Some methods are experimental or 
 
 Binary `.chk` is a proprietary binary format. It needs Gaussian's separately installed `formchk` utility; pip does not supply it. A structure or output file does not necessarily contain a complete wavefunction. Check [supported formats](docs/reference/formats-and-exports.md) for details.
 
-## Get started
-
-Requires Python 3.10 or newer.
-
-```bash
-python -m pip install --upgrade openwfn
-openwfn examples install ./openwfn-examples
-openwfn ./openwfn-examples/water.fchk summary
-openwfn ./openwfn-examples/water.fchk orbitals frontier --spin all
-```
-
-**Try the guided interface:** `openwfn ./openwfn-examples/water.fchk`
-
-**Use your own file:**
-
-```bash
-openwfn molecule.molden capabilities
-openwfn molecule.molden summary
-```
-
-The normal installation includes file readers, the Python API, local MCP and terminal chat. Model weights, Gaussian utilities and public servers are not installed automatically. See the [installation guide](docs/installation.md).
+</details>
 
 ## Choose your workflow
+
+<details>
+<summary>Explore the command line, Python, batch and guided tools</summary>
+
 
 ```mermaid
 flowchart TB
@@ -93,9 +123,11 @@ flowchart TB
 
 For general conversation and model-generated explanations, connect an existing model using the [assistant setup guide](docs/assistant.md). openWFN does not download a model automatically. The MCP server runs locally over stdio and requires an MCP client.
 
+</details>
+
 ## Research results should be verifiable
 
-Scientific values come from the analysis engine, not language-model guesses. Results retain units, warnings, validation status and source provenance. Missing data are reported as unavailable.
+The analysis engine computes scientific values. Results retain units, warnings, validation status and source provenance. Missing data are reported as unavailable.
 
 Population analysis uses source-reported effective nuclear charges for ECP and ghost centers; conservation failures return partial results with warnings. Direct density integration starts at 0.15 bohr spacing; you still need to check convergence.
 
