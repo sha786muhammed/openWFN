@@ -29,3 +29,13 @@ def test_workbench_payload_json_is_deterministic() -> None:
     second = WorkbenchPayload.from_calculation(data).to_json()
 
     assert first == second
+
+
+def test_xyz_does_not_imply_neutral_singlet(tmp_path):
+    from openwfn.parsers.registry import load
+
+    geometry = tmp_path / "ion.xyz"
+    geometry.write_text("1\nIon with unknown charge\nNa 0 0 0\n")
+    payload = WorkbenchPayload.from_calculation(load(geometry))
+    assert payload.molecule["charge"] is None
+    assert payload.molecule["multiplicity"] is None

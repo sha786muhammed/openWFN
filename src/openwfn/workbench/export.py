@@ -99,8 +99,8 @@ if(name==='structure'){
   const calculation=payload.properties.calculation||{};
   const fields=[
     ['Atoms',molecule.atoms?.length],
-    ['Charge',molecule.charge],
-    ['Multiplicity',molecule.multiplicity],
+    ['Charge',molecule.charge??'Unavailable'],
+    ['Multiplicity',molecule.multiplicity??'Unavailable'],
     ['Method',calculation.method],
     ['Basis',calculation.basis],
     ['Energy (hartree)',calculation.energy_hartree],
@@ -116,7 +116,21 @@ if(name==='structure'){
     props.append(row);
   }
 }
-if(name==='measurements')resetMeasurement();if(name==='vibrations')configureVibrations();if(name==='excited-states')configureExcitedStates();document.getElementById('status-line').textContent=`Offline · molecular data remains on this device · ${name==='excited-states'?'Excited States':name[0].toUpperCase()+name.slice(1)} workspace`}
+if(name==='measurements')resetMeasurement();
+let missing='';
+if(['orbitals','density','esp'].includes(name)&&surfaceControls.hidden){
+  missing='No '+({orbitals:'orbital',density:'density',esp:'electrostatic potential'})[name]+' surface is embedded. Export a workbench from a calculation with the required electronic data.';
+}
+if(name==='vibrations'){
+  if(vibrations?.modes?.length)configureVibrations();
+  else{vibrationControls.hidden=true;missing='No vibrational modes are available. Use a supported frequency calculation.'}
+}
+if(name==='excited-states'){
+  if(excitedStateRows().length)configureExcitedStates();
+  else{excitedStateControls.hidden=true;missing='No excited states are available. Use a supported excited-state calculation.'}
+}
+if(missing){props.hidden=false;props.textContent=missing}
+document.getElementById('status-line').textContent=`Offline · molecular data remains on this device · ${name==='excited-states'?'Excited States':name[0].toUpperCase()+name.slice(1)} workspace`}
 document.querySelectorAll('.workspace').forEach(button=>button.addEventListener('click',()=>showWorkspace(button.dataset.workspace)));showWorkspace('structure');
 </script></body></html>"""
     document = document.replace("__BRAND__", wordmark_svg().strip()).replace("__TITLE__", escape(title)).replace("__PAYLOAD__", payload).replace("__ENGINE__", engine)

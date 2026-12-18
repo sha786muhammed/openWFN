@@ -49,6 +49,10 @@ class WorkbenchPayload:
     def from_calculation(
         cls, data: CalculationData, *, include_fields: bool = False
     ) -> "WorkbenchPayload":
+        # The structure parsers use placeholder values internally. Match
+        # the conservative interpretation used by the structure summary.
+        provenance = data.molecule.provenance
+        source = (provenance.source_format or provenance.parser or "").lower()
         molecule = {
             "atoms": [
                 {
@@ -62,8 +66,8 @@ class WorkbenchPayload:
                 }
                 for index, atom in enumerate(data.molecule.atoms, start=1)
             ],
-            "charge": data.molecule.charge,
-            "multiplicity": data.molecule.multiplicity,
+            "charge": None if source in {"xyz", "pdb"} else data.molecule.charge,
+            "multiplicity": None if source in {"xyz", "pdb", "mol", "sdf"} else data.molecule.multiplicity,
         }
         properties: dict[str, Any] = {
             "calculation": {
@@ -123,7 +127,6 @@ class WorkbenchPayload:
                 run_analysis_safe(data, "transition-dipoles")
             )
 
-        provenance = data.molecule.provenance
         fields: list[dict[str, Any]] = []
         if include_fields and data.basis is not None:
             spacing = 0.3
