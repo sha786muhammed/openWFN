@@ -27,10 +27,26 @@ def compare(paths):
         name = path.name
         if name.lstrip().startswith(("=", "+", "-", "@")) or name.startswith(("\t", "\r", "\n")):
             name = "'" + name
+        if not path.is_file():
+            yield (name, "", "", "", "", "", "missing-or-not-file", "")
+            continue
         try:
+            if path.stat().st_size == 0:
+                yield (name, "", "", "", "", "", "empty-file", "")
+                continue
             result = load(path).orbitals("all")
             if result.status != "success":
-                raise ValueError("No complete frontier result")
+                yield (
+                    name,
+                    result.provenance.get("input_sha256", ""),
+                    "",
+                    "",
+                    "",
+                    "",
+                    "frontier-unavailable",
+                    len(result.warnings),
+                )
+                continue
             rows = []
             for key in ("alpha", "beta"):
                 channel = result.data.get(key)
@@ -63,6 +79,8 @@ def main(argv=None):
     parser.add_argument("files", nargs="+", type=Path)
     parser.add_argument("-o", "--output", type=Path, help="Create a new CSV file (default stdout)")
     args = parser.parse_args(argv)
+    if args.output and args.output.resolve() in {path.resolve() for path in args.files}:
+        parser.error("Select an output file distinct from every input.")
     try:
         stream = args.output.open("x", newline="", encoding="utf-8") if args.output else sys.stdout
     except OSError as exc:

@@ -23,10 +23,20 @@ def test_partial_failure_and_exclusive_output(tmp_path):
     with out.open(encoding="utf-8", newline="") as stream:
         error, ok = csv.DictReader(stream)
     assert error["input"] == "'=missing.fchk"
-    assert error["status"].startswith("unavailable")
+    assert error["status"] == "missing-or-not-file"
     assert ok["status"] == "success"
     assert str(tmp_path) not in out.read_text()
     original = out.read_bytes()
     with pytest.raises(SystemExit):
         main([str(water), "-o", str(out)])
     assert out.read_bytes() == original
+
+
+def test_empty_and_alias(tmp_path):
+    empty = tmp_path / "empty.molden"
+    empty.touch()
+    assert next(compare([empty]))[-2] == "empty-file"
+    missing = tmp_path / "future.fchk"
+    with pytest.raises(SystemExit):
+        main([str(missing), "-o", str(missing)])
+    assert not missing.exists()

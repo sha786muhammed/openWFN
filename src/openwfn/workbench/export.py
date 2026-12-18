@@ -38,7 +38,21 @@ aside{background:var(--panel);padding:16px;border-right:1px solid var(--line)}#p
 .measurement-controls[hidden],.surface-controls[hidden],.vibration-controls[hidden],.excited-state-controls[hidden]{display:none}.measure-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}.measure-button,#measurement-reset{padding:9px;border:1px solid var(--line);border-radius:6px;background:#14243a;color:var(--text);cursor:pointer}.measure-button.active{border-color:var(--accent);color:var(--accent)}.measure-button:focus-visible,#measurement-reset:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.measurement-readout{min-height:2.8rem;padding:9px;margin:8px 0;background:#0b1626;border-radius:6px}
 .surface-controls label,.vibration-controls label,.excited-state-controls label{display:block;margin-top:12px;color:var(--muted)}#field-select,#isovalue,#vibration-mode-select,#vibration-amplitude,#excited-state-select{width:100%;margin-top:6px}#field-select,#vibration-mode-select,#excited-state-select{padding:8px;background:#14243a;color:var(--text);border:1px solid var(--line);border-radius:6px}.legend-row{display:flex;gap:12px;margin-top:10px}.swatch{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px}.positive{background:#2dd4bf}.negative{background:#f472b6}
 .vibration-controls,.excited-state-controls{margin-top:8px}.vibration-details,.excited-state-details{padding:9px;margin:9px 0;background:#0b1626;border-radius:6px;font-size:.88rem}.spectrum-card{margin:12px 0;padding:8px;background:#0b1626;border:1px solid var(--line);border-radius:7px}.spectrum-card h3{margin:0 0 6px;font-size:.9rem;color:var(--muted)}.spectrum-svg{display:block;width:100%;height:145px}.spectrum-axis{stroke:#6f819a;stroke-width:1}.spectrum-curve{fill:none;stroke:var(--accent);stroke-width:1.8}.spectrum-stick{stroke:#8296b2;stroke-width:1;opacity:.65;cursor:pointer}.spectrum-stick.selected{stroke:#fbbf24;stroke-width:2}.spectrum-label{fill:#9db0c9;font-size:9px}.vector-key{font-size:.82rem;color:var(--muted);margin-top:7px}.state-source-note{font-size:.82rem;color:var(--muted);margin-top:9px}
-@media(max-width:850px){.layout{grid-template-columns:170px 1fr}.layout>#property-panel{display:none}}@media(max-width:600px){.layout{display:block;height:auto}#workflow-sidebar{display:flex;overflow:auto;border-right:0}.workspace{min-width:max-content}#viewer{height:65vh}.topbar{height:auto;padding:14px}.status{height:auto}}
+.property,.topbar{overflow-wrap:anywhere}
+@media(max-width:850px){
+  .layout{grid-template-columns:170px minmax(0,1fr);height:auto}
+  #viewer{height:60vh;min-height:320px}
+  #property-panel{grid-column:1/-1;border-top:1px solid var(--line)}
+  .status{height:auto}
+}
+@media(max-width:600px){
+  .layout{display:block}
+  #workflow-sidebar{display:flex;flex-wrap:wrap;gap:4px;padding:8px;border-right:0}
+  #workflow-sidebar .panel-title{display:none}
+  .workspace{width:auto;flex:1 0 auto;text-align:center;padding:8px;font-size:14px;margin:0}
+  .topbar{height:auto;padding:12px;flex-wrap:wrap;gap:8px}
+  #viewer{height:46vh;min-height:240px}
+}
 </style></head><body><header class="topbar"><div class="brand">__BRAND__</div><div>__TITLE__</div></header>
 <main class="layout"><aside id="workflow-sidebar" aria-label="Scientific workspaces"><div class="panel-title">Workspaces</div>
 <button class="workspace active" data-workspace="structure">Structure</button><button class="workspace" data-workspace="orbitals">Orbitals</button><button class="workspace" data-workspace="vibrations">Vibrations</button><button class="workspace" data-workspace="excited-states">Excited States</button><button class="workspace" data-workspace="density">Density</button><button class="workspace" data-workspace="esp">ESP</button><button class="workspace" data-workspace="measurements">Measurements</button></aside>
@@ -79,7 +93,30 @@ function renderExcitedStateSpectrum(){const svg=document.getElementById('uvvis-s
 function configureExcitedStates(){const rows=excitedStateRows();if(!rows.length)return;excitedStateSelect.replaceChildren(...rows.map(state=>{const option=document.createElement('option');option.value=`${state.job}:${state.state}`;option.textContent=`Job ${state.job} · State ${state.state} · ${state.energy_ev} eV · f=${state.oscillator_strength??'—'}`;return option}));selectedExcitedStateKey=excitedStateSelect.value||`${rows[0].job}:${rows[0].state}`;renderExcitedStateSpectrum();selectExcitedState(selectedExcitedStateKey)}
 excitedStateSelect.addEventListener('change',()=>selectExcitedState(excitedStateSelect.value));
 function showWorkspace(name){if(activeWorkspace==='measurements'&&name!=='measurements')resetMeasurement();activeWorkspace=name;document.querySelectorAll('.workspace').forEach(b=>b.classList.toggle('active',b.dataset.workspace===name));measurementControls.hidden=name!=='measurements';vibrationControls.hidden=name!=='vibrations';excitedStateControls.hidden=name!=='excited-states';props.hidden=name==='measurements'||name==='vibrations'||name==='excited-states'||['orbitals','density','esp'].includes(name);configureSurfaces(name);if(name!=='vibrations')clearVibrationArrows();
-const source=name==='structure'?{...payload.molecule,...payload.properties.calculation}:payload.properties[name]||{status:'No embedded field'};props.replaceChildren();Object.entries(source).forEach(([key,value])=>{const row=document.createElement('div');row.className='property';const label=document.createElement('strong');label.textContent=key.replaceAll('_',' ');row.append(label,document.createTextNode(typeof value==='object'?JSON.stringify(value):String(value)));props.append(row)});if(name==='measurements')resetMeasurement();if(name==='vibrations')configureVibrations();if(name==='excited-states')configureExcitedStates();document.getElementById('status-line').textContent=`Offline · molecular data remains on this device · ${name==='excited-states'?'Excited States':name[0].toUpperCase()+name.slice(1)} workspace`}
+props.replaceChildren();
+if(name==='structure'){
+  const molecule=payload.molecule;
+  const calculation=payload.properties.calculation||{};
+  const fields=[
+    ['Atoms',molecule.atoms?.length],
+    ['Charge',molecule.charge],
+    ['Multiplicity',molecule.multiplicity],
+    ['Method',calculation.method],
+    ['Basis',calculation.basis],
+    ['Energy (hartree)',calculation.energy_hartree],
+    ['Source',calculation.source_program]
+  ];
+  for(const [label,value] of fields){
+    if(value==null || value==='')continue;
+    const row=document.createElement('div');
+    row.className='property';
+    const heading=document.createElement('strong');
+    heading.textContent=label;
+    row.append(heading,document.createTextNode(String(value)));
+    props.append(row);
+  }
+}
+if(name==='measurements')resetMeasurement();if(name==='vibrations')configureVibrations();if(name==='excited-states')configureExcitedStates();document.getElementById('status-line').textContent=`Offline · molecular data remains on this device · ${name==='excited-states'?'Excited States':name[0].toUpperCase()+name.slice(1)} workspace`}
 document.querySelectorAll('.workspace').forEach(button=>button.addEventListener('click',()=>showWorkspace(button.dataset.workspace)));showWorkspace('structure');
 </script></body></html>"""
     document = document.replace("__BRAND__", wordmark_svg().strip()).replace("__TITLE__", escape(title)).replace("__PAYLOAD__", payload).replace("__ENGINE__", engine)
