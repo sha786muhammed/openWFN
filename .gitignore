@@ -36,3 +36,31 @@ venv/
 # OS junk
 # =========================
 .DS_Store
+
+# Local credentials and private data
+.env.*
+!.env.example
+.envrc
+.netrc
+.pypirc
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.kdbx
+id_rsa
+id_ed25519
+credentials.json
+service-account*.json
+.aws/
+.ssh/
+.private/
+private/
+*.sqlite3
+*.sqlite3-*
+*.db
+.dev.vars
+.dev.vars.*
+.wrangler/
